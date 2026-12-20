@@ -10,31 +10,46 @@
                      Clicked="OnShopListAddedClicked" />
     </ContentPage.ToolbarItems>
 
-    <CollectionView x:Name="collectionView"
-                    Margin="20"
-                    SelectionMode="Single"
-                    SelectionChanged="OnSelectionChanged">
+    <Grid RowDefinitions="Auto,*"
+          Padding="20"
+          RowSpacing="10">
 
-        <CollectionView.EmptyView>
-            <Label Text="No shopping lists yet."
-                   HorizontalOptions="Center" />
-        </CollectionView.EmptyView>
+        <SearchBar x:Name="searchBar"
+                   Placeholder="Search shopping lists"
+                   TextChanged="OnSearchTextChanged" />
 
-        <CollectionView.ItemTemplate>
-            <DataTemplate x:DataType="models:ShopList">
-                <VerticalStackLayout Padding="0,8">
+        <RefreshView Grid.Row="1"
+                     x:Name="refreshView"
+                     Refreshing="OnRefreshing">
 
-                    <Label Text="{Binding Description}"
-                           FontSize="18" />
+            <CollectionView x:Name="collectionView"
+                            SelectionMode="Single"
+                            SelectionChanged="OnSelectionChanged">
 
-                    <Label Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
-                           FontSize="13"
-                           TextColor="Gray" />
+                <CollectionView.EmptyView>
+                    <Label Text="No shopping lists found."
+                           HorizontalOptions="Center" />
+                </CollectionView.EmptyView>
 
-                </VerticalStackLayout>
-            </DataTemplate>
-        </CollectionView.ItemTemplate>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ShopList">
+                        <VerticalStackLayout Padding="0,8">
 
-    </CollectionView>
+                            <Label Text="{Binding Description}"
+                                   FontSize="18" />
+
+                            <Label Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                   FontSize="13"
+                                   TextColor="Gray" />
+
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+            </CollectionView>
+
+        </RefreshView>
+
+    </Grid>
 
 </ContentPage>

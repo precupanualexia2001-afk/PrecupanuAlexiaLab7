@@ -1,3 +1,4 @@
+using System.Net;
 using PrecupanuAlexiaLab7.Data;
 using PrecupanuAlexiaLab7.Models;
 
@@ -38,6 +39,11 @@ public partial class ListPage : ContentPage, IQueryAttributable
         {
             await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            await DisplayAlertAsync("Descriere duplicată",
+                "Există deja o listă de cumpărături cu această descriere.", "OK");
         }
         catch (HttpRequestException ex)
         {

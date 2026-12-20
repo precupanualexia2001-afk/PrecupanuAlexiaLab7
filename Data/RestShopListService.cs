@@ -34,4 +34,14 @@ public class RestShopListService : IShopListService
 
         response.EnsureSuccessStatusCode();
     }
+
+    public async Task<List<ShopList>> SearchShopListsAsync(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return await GetShopListsAsync();
+
+        return await client.GetFromJsonAsync<List<ShopList>>(
+            $"api/shoplists/search?text={Uri.EscapeDataString(text)}")
+            ?? [];
+    }
 }

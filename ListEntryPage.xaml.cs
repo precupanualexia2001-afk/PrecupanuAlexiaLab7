@@ -6,6 +6,7 @@ namespace PrecupanuAlexiaLab7;
 public partial class ListEntryPage : ContentPage
 {
     readonly IShopListService service;
+    int searchVersion;
 
     public ListEntryPage(IShopListService service)
     {
@@ -16,6 +17,12 @@ public partial class ListEntryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await LoadShopListsAsync();
+    }
+
+    async Task LoadShopListsAsync()
+    {
+        int version = ++searchVersion;
 
         if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
         {
@@ -26,13 +33,23 @@ public partial class ListEntryPage : ContentPage
 
         try
         {
-            collectionView.ItemsSource = await service.GetShopListsAsync();
+            var lists = await service.SearchShopListsAsync(
+                searchBar.Text ?? string.Empty);
+
+            if (version == searchVersion)
+                collectionView.ItemsSource = lists;
         }
         catch (HttpRequestException ex)
         {
-            await DisplayAlertAsync("Eroare",
-                $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+            if (version == searchVersion)
+                await DisplayAlertAsync("Eroare",
+                    $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
         }
+    }
+
+    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        await LoadShopListsAsync();
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)
@@ -54,5 +71,17 @@ public partial class ListEntryPage : ContentPage
         {
             ["ShopList"] = slist
         });
+    }
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadShopListsAsync();
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
     }
 }
