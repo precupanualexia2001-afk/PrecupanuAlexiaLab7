@@ -5,30 +5,51 @@ namespace PrecupanuAlexiaLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
+    int searchVersion;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await LoadShopListsAsync();
+    }
 
-        if (string.IsNullOrWhiteSpace(searchBar.Text))
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        else
-            collectionView.ItemsSource = await database.SearchShopListsAsync(searchBar.Text);
+    async Task LoadShopListsAsync()
+    {
+        int version = ++searchVersion;
+
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+                "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+
+        try
+        {
+            var lists = await service.SearchShopListsAsync(
+                searchBar.Text ?? string.Empty);
+
+            if (version == searchVersion)
+                collectionView.ItemsSource = lists;
+        }
+        catch (HttpRequestException ex)
+        {
+            if (version == searchVersion)
+                await DisplayAlertAsync("Eroare",
+                    $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
     }
 
     async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(e.NewTextValue))
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        else
-            collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
+        await LoadShopListsAsync();
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)
@@ -50,5 +71,17 @@ public partial class ListEntryPage : ContentPage
         {
             ["ShopList"] = slist
         });
+    }
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadShopListsAsync();
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
     }
 }
